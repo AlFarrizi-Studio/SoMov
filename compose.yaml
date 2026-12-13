@@ -1,0 +1,30 @@
+﻿services:
+  somov:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: somov:local
+    restart: unless-stopped
+    init: true
+    stop_signal: SIGTERM
+    stop_grace_period: 40s
+    ports:
+      - "3000:3000"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      SOMOV_BIND: 0.0.0.0:3000
+      SOMOV_LOG: info
+      SOMOV_TOKEN_STORAGE_DIR: /data/tokens
+      SOMOV_CACHE_DIR: /data/cache
+    volumes:
+      - somov-data:/data
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+
+volumes:
+  somov-data:
+

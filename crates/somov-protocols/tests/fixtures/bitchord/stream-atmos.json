@@ -1,0 +1,15 @@
+{
+  "url": "https://cdn.example.com/atmos.m4a",
+  "format": "mp4",
+  "quality": "Dolby Atmos · eac3",
+  "codec": "eac3",
+  "container": "mp4",
+  "manifest": "none",
+  "encrypted": false,
+  "sampleRate": 48000,
+  "bitDepth": 16,
+  "bitrate": 768000,
+  "audioMode": "ATMOS",
+  "expiresAt": null,
+  "error": null
+}

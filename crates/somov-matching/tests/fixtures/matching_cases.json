@@ -1,0 +1,484 @@
+{
+  "schema_version": 1,
+  "cases": [
+    {
+      "name": "isrc_exact_wins_over_unrelated_metadata",
+      "query": {
+        "title": "Midnight Signal",
+        "artist": "Example Artist",
+        "duration_ms": 242000,
+        "isrc": "USABC2600001"
+      },
+      "candidate": {
+        "provider": "qobuz",
+        "provider_track_id": "q1",
+        "title": "Completely Different",
+        "artist": "Other Artist",
+        "duration_ms": 10000,
+        "isrc": "US-ABC-26-00001"
+      },
+      "expected": {
+        "disposition": "isrc_exact",
+        "confidence": 1.0,
+        "reason": null
+      }
+    },
+    {
+      "name": "isrc_conflict_rejects_metadata_lookalike",
+      "query": {
+        "title": "Midnight Signal",
+        "artist": "Example Artist",
+        "duration_ms": 242000,
+        "isrc": "USABC2600001"
+      },
+      "candidate": {
+        "provider": "qobuz",
+        "provider_track_id": "q1",
+        "title": "Midnight Signal",
+        "artist": "Example Artist",
+        "duration_ms": 242000,
+        "isrc": "USABC2600002"
+      },
+      "expected": {
+        "disposition": "rejected",
+        "reason": "isrc_conflict"
+      }
+    },
+    {
+      "name": "metadata_exact_with_five_second_delta",
+      "query": {
+        "title": "Midnight Signal",
+        "artist": "Example Artist",
+        "duration_ms": 240000
+      },
+      "candidate": {
+        "provider": "tidal",
+        "provider_track_id": "t1",
+        "title": "Midnight Signal",
+        "artist": "Example Artist",
+        "duration_ms": 245000
+      },
+      "expected": {
+        "disposition": "metadata_exact",
+        "confidence_min": 0.92,
+        "confidence_max": 0.98
+      }
+    },
+    {
+      "name": "metadata_exact_with_one_second_delta_confidence",
+      "query": {
+        "title": "Midnight Signal",
+        "artist": "Example Artist",
+        "duration_ms": 241000
+      },
+      "candidate": {
+        "provider": "tidal",
+        "provider_track_id": "t1",
+        "title": "Midnight Signal",
+        "artist": "Example Artist",
+        "duration_ms": 242000
+      },
+      "expected": {
+        "disposition": "metadata_exact",
+        "confidence": 0.97
+      }
+    },
+    {
+      "name": "duration_beyond_tolerance_is_fuzzy",
+      "query": {
+        "title": "Midnight Signal",
+        "artist": "Example Artist",
+        "duration_ms": 240000
+      },
+      "candidate": {
+        "provider": "tidal",
+        "provider_track_id": "t1",
+        "title": "Midnight Signal",
+        "artist": "Example Artist",
+        "duration_ms": 245001
+      },
+      "expected": {
+        "disposition": "fuzzy",
+        "reason": "duration_out_of_tolerance"
+      }
+    },
+    {
+      "name": "missing_candidate_duration_is_fuzzy",
+      "query": {
+        "title": "Midnight Signal",
+        "artist": "Example Artist",
+        "duration_ms": 240000
+      },
+      "candidate": {
+        "provider": "tidal",
+        "provider_track_id": "t1",
+        "title": "Midnight Signal",
+        "artist": "Example Artist"
+      },
+      "expected": {
+        "disposition": "fuzzy",
+        "reason": "duration_missing"
+      }
+    },
+    {
+      "name": "query_isrc_without_candidate_is_not_automatic",
+      "query": {
+        "title": "Midnight Signal",
+        "artist": "Example Artist",
+        "duration_ms": 242000,
+        "isrc": "USABC2600001"
+      },
+      "candidate": {
+        "provider": "qobuz",
+        "provider_track_id": "q1",
+        "title": "Midnight Signal",
+        "artist": "Example Artist",
+        "duration_ms": 242000
+      },
+      "expected": {
+        "disposition": "fuzzy",
+        "reason": "query_isrc_unverified"
+      }
+    },
+    {
+      "name": "candidate_isrc_without_query_is_metadata_exact",
+      "query": {
+        "title": "Midnight Signal",
+        "artist": "Example Artist",
+        "duration_ms": 242000
+      },
+      "candidate": {
+        "provider": "qobuz",
+        "provider_track_id": "q1",
+        "title": "Midnight Signal",
+        "artist": "Example Artist",
+        "duration_ms": 242000,
+        "isrc": "USABC2600001"
+      },
+      "expected": {
+        "disposition": "metadata_exact",
+        "confidence": 0.97
+      }
+    },
+    {
+      "name": "title_only_query_is_not_automatic",
+      "query": {
+        "title": "Midnight Signal",
+        "duration_ms": 242000
+      },
+      "candidate": {
+        "provider": "qobuz",
+        "provider_track_id": "q1",
+        "title": "Midnight Signal",
+        "artist": "Example Artist",
+        "duration_ms": 242000
+      },
+      "expected": {
+        "disposition": "fuzzy",
+        "reason": "missing_artist"
+      }
+    },
+    {
+      "name": "unicode_diacritics_match",
+      "query": {
+        "title": "Beyoncé",
+        "artist": "Sigur Rós",
+        "duration_ms": 240000
+      },
+      "candidate": {
+        "provider": "qobuz",
+        "provider_track_id": "q1",
+        "title": "Beyonce",
+        "artist": "Sigur Ros",
+        "duration_ms": 240000
+      },
+      "expected": {
+        "disposition": "metadata_exact",
+        "confidence": 0.97
+      }
+    },
+    {
+      "name": "multilingual_title_matches",
+      "query": {
+        "title": "宇多田ヒカル",
+        "artist": "宇多田ヒカル",
+        "duration_ms": 240000
+      },
+      "candidate": {
+        "provider": "qobuz",
+        "provider_track_id": "q1",
+        "title": "宇多田ヒカル",
+        "artist": "宇多田ヒカル",
+        "duration_ms": 240000
+      },
+      "expected": {
+        "disposition": "metadata_exact",
+        "confidence": 0.97
+      }
+    },
+    {
+      "name": "similar_title_fuzzy_rank_only",
+      "query": {
+        "title": "Midnight Signal",
+        "artist": "Example Artist",
+        "duration_ms": 242000
+      },
+      "candidate": {
+        "provider": "qobuz",
+        "provider_track_id": "q1",
+        "title": "Midnite Signal",
+        "artist": "Example Artist",
+        "duration_ms": 242000
+      },
+      "expected": {
+        "disposition": "fuzzy",
+        "reason": "title_mismatch"
+      }
+    },
+    {
+      "name": "live_version_does_not_match_plain",
+      "query": {
+        "title": "Song",
+        "artist": "Artist",
+        "duration_ms": 240000
+      },
+      "candidate": {
+        "provider": "qobuz",
+        "provider_track_id": "q1",
+        "title": "Song (Live)",
+        "artist": "Artist",
+        "duration_ms": 240000
+      },
+      "expected": {
+        "disposition": "fuzzy",
+        "reason": "edition_mismatch",
+        "confidence_max": 0.4
+      }
+    },
+    {
+      "name": "remix_does_not_match_plain",
+      "query": {
+        "title": "Song",
+        "artist": "Artist",
+        "duration_ms": 240000
+      },
+      "candidate": {
+        "provider": "qobuz",
+        "provider_track_id": "q1",
+        "title": "Song (Tiesto Remix)",
+        "artist": "Artist",
+        "duration_ms": 240000
+      },
+      "expected": {
+        "disposition": "fuzzy",
+        "reason": "edition_mismatch"
+      }
+    },
+    {
+      "name": "remaster_year_is_ignored_for_equality",
+      "query": {
+        "title": "Song (Remastered)",
+        "artist": "Artist",
+        "duration_ms": 240000
+      },
+      "candidate": {
+        "provider": "qobuz",
+        "provider_track_id": "q1",
+        "title": "Song (2011 Remaster)",
+        "artist": "Artist",
+        "duration_ms": 240000
+      },
+      "expected": {
+        "disposition": "metadata_exact"
+      }
+    },
+    {
+      "name": "acoustic_does_not_match_plain",
+      "query": {
+        "title": "Song",
+        "artist": "Artist",
+        "duration_ms": 240000
+      },
+      "candidate": {
+        "provider": "qobuz",
+        "provider_track_id": "q1",
+        "title": "Song (Acoustic)",
+        "artist": "Artist",
+        "duration_ms": 240000
+      },
+      "expected": {
+        "disposition": "fuzzy",
+        "reason": "edition_mismatch"
+      }
+    },
+    {
+      "name": "instrumental_does_not_match_plain",
+      "query": {
+        "title": "Song",
+        "artist": "Artist",
+        "duration_ms": 240000
+      },
+      "candidate": {
+        "provider": "qobuz",
+        "provider_track_id": "q1",
+        "title": "Song (Instrumental)",
+        "artist": "Artist",
+        "duration_ms": 240000
+      },
+      "expected": {
+        "disposition": "fuzzy",
+        "reason": "edition_mismatch"
+      }
+    },
+    {
+      "name": "standard_album_version_decoration_matches",
+      "query": {
+        "title": "Song",
+        "artist": "Artist",
+        "duration_ms": 240000
+      },
+      "candidate": {
+        "provider": "qobuz",
+        "provider_track_id": "q1",
+        "title": "Song (Album Version)",
+        "artist": "Artist",
+        "duration_ms": 240000
+      },
+      "expected": {
+        "disposition": "metadata_exact"
+      }
+    },
+    {
+      "name": "featured_query_matches_credited_artist",
+      "query": {
+        "title": "Song (feat. Guest)",
+        "artist": "Artist",
+        "duration_ms": 240000
+      },
+      "candidate": {
+        "provider": "qobuz",
+        "provider_track_id": "q1",
+        "title": "Song",
+        "artist": "Artist, Guest",
+        "duration_ms": 240000
+      },
+      "expected": {
+        "disposition": "metadata_exact",
+        "confidence_min": 0.92
+      }
+    },
+    {
+      "name": "candidate_featured_not_in_query_rejects",
+      "query": {
+        "title": "Song",
+        "artist": "Artist",
+        "duration_ms": 240000
+      },
+      "candidate": {
+        "provider": "qobuz",
+        "provider_track_id": "q1",
+        "title": "Song (feat. Guest)",
+        "artist": "Artist",
+        "duration_ms": 240000
+      },
+      "expected": {
+        "disposition": "rejected",
+        "reason": "featured_artist_conflict"
+      }
+    },
+    {
+      "name": "extra_credited_artist_is_compatible_with_penalty",
+      "query": {
+        "title": "Song",
+        "artist": "Artist",
+        "duration_ms": 240000
+      },
+      "candidate": {
+        "provider": "qobuz",
+        "provider_track_id": "q1",
+        "title": "Song",
+        "artist": "Artist, Guest",
+        "duration_ms": 240000
+      },
+      "expected": {
+        "disposition": "metadata_exact",
+        "confidence": 0.94
+      }
+    },
+    {
+      "name": "divergent_artist_credits_reject",
+      "query": {
+        "title": "Song",
+        "artist": "Artist, Guest",
+        "duration_ms": 240000
+      },
+      "candidate": {
+        "provider": "qobuz",
+        "provider_track_id": "q1",
+        "title": "Song",
+        "artist": "Artist, Other",
+        "duration_ms": 240000
+      },
+      "expected": {
+        "disposition": "rejected",
+        "reason": "artist_incompatible"
+      }
+    },
+    {
+      "name": "unrelated_artist_rejects",
+      "query": {
+        "title": "Song",
+        "artist": "Artist",
+        "duration_ms": 240000
+      },
+      "candidate": {
+        "provider": "qobuz",
+        "provider_track_id": "q1",
+        "title": "Song",
+        "artist": "A Tribute Band",
+        "duration_ms": 240000
+      },
+      "expected": {
+        "disposition": "rejected",
+        "reason": "artist_incompatible"
+      }
+    },
+    {
+      "name": "earth_wind_and_fire_punctuation_matches",
+      "query": {
+        "title": "Song",
+        "artist": "Earth, Wind & Fire",
+        "duration_ms": 240000
+      },
+      "candidate": {
+        "provider": "qobuz",
+        "provider_track_id": "q1",
+        "title": "Song",
+        "artist": "Earth Wind and Fire",
+        "duration_ms": 240000
+      },
+      "expected": {
+        "disposition": "metadata_exact"
+      }
+    },
+    {
+      "name": "punctuation_only_title_is_unmatchable",
+      "query": {
+        "title": "!!!",
+        "artist": "Artist",
+        "duration_ms": 240000
+      },
+      "candidate": {
+        "provider": "qobuz",
+        "provider_track_id": "q1",
+        "title": "???",
+        "artist": "Artist",
+        "duration_ms": 240000
+      },
+      "expected": {
+        "disposition": "rejected",
+        "reason": "empty_title"
+      }
+    }
+  ]
+}

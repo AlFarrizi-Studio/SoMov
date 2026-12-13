@@ -1,0 +1,9 @@
+{
+  "status": 403,
+  "headers": {},
+  "body": {
+    "error": "forbidden",
+    "code": "unsupported_playback",
+    "message": "the requested playback capability is not supported"
+  }
+}

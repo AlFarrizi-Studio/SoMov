@@ -1,0 +1,22 @@
+[package]
+name = "somov-cache"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+somov-core = { path = "../somov-core" }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+tokio = { version = "1.54.1", default-features = false, features = ["macros", "sync"] }
+
+[dev-dependencies]
+tokio.workspace = true
+
+[lints]
+workspace = true
+
+
+

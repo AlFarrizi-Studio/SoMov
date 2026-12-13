@@ -1,0 +1,173 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+env:
+  CARGO_TERM_COLOR: always
+  RUST_BACKTRACE: "1"
+
+jobs:
+  native-linux:
+    name: Native Linux + PostgreSQL
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: somov_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d somov_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      SOMOV_TEST_DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/somov_test
+      SOMOV_DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/somov_test
+      SOMOV_DATABASE_MAX_CONNECTIONS: "3"
+      SOMOV_TOKEN_ENCRYPTION_KEY: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+      SOMOV_TOKEN_ENCRYPTION_KEY_ID: primary
+      SOMOV_API_KEY: ci-test-key
+      SOMOV_QOBUZ_ALLOW_EXPERIMENTAL: "true"
+      SOMOV_TIDAL_ALLOW_EXPERIMENTAL: "true"
+      QOBUZ_APP_ID: ci-qobuz-app
+      QOBUZ_APP_SECRET: ci-qobuz-secret
+      QOBUZ_USER_ID: user-1
+      QOBUZ_USER_AUTH_TOKEN: ci-qobuz-token
+      QOBUZ_BASE_URL: http://127.0.0.1:18080
+      TIDAL_CLIENT_ID: ci-tidal-client
+      TIDAL_CLIENT_SECRET: ci-tidal-secret
+      TIDAL_AUTH_URL: http://127.0.0.1:18080
+      TIDAL_API_URL: http://127.0.0.1:18080
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: "1.99.1"
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - name: Format
+        run: cargo fmt --all -- --check
+      - name: Check
+        run: cargo check --workspace
+      - name: Test with real PostgreSQL and mock providers
+        run: |
+          set -euo pipefail
+          node crates/somov-runtime-vercel/tests/support/mock_provider.cjs > /tmp/somov-mock.log 2>&1 &
+          mock_pid=$!
+          trap 'kill "$mock_pid" 2>/dev/null || true' EXIT
+          for _ in $(seq 1 50); do
+            if curl -fsS http://127.0.0.1:18080/health >/dev/null; then
+              break
+            fi
+            sleep 0.1
+          done
+          curl -fsS http://127.0.0.1:18080/health >/dev/null
+          cargo test --workspace
+      - name: Native Linux server smoke (health/ready/auth/SIGTERM)
+        run: bash scripts/linux-server-smoke.sh
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets --all-features -- -D warnings
+
+  native-windows:
+    name: Native Windows (unit tests)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: "1.99.1"
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - name: Check
+        run: cargo check --workspace
+      - name: Unit tests without PostgreSQL integration
+        run: cargo test --workspace --exclude somov-storage-postgres --exclude somov-runtime-vercel --exclude somov-auth
+      - name: Auth unit tests
+        run: cargo test -p somov-auth --lib
+      - name: Vercel unit tests
+        run: cargo test -p somov-runtime-vercel --lib
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets --all-features -- -D warnings
+
+  wasm:
+    name: WASM portable crates
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: "1.99.1"
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+      - name: Core, protocols, and HTTP contract
+        run: cargo check -p somov-core -p somov-protocols -p somov-http -p somov-storage -p somov-auth -p somov-providers -p somov-application --target wasm32-unknown-unknown
+      - name: Cloudflare Worker adapter
+        run: cargo check -p somov-runtime-cloudflare --target wasm32-unknown-unknown
+      - name: Cloudflare Pages adapter
+        run: cargo check -p somov-runtime-cloudflare-pages --target wasm32-unknown-unknown
+
+  pages:
+    name: Cloudflare Pages runtime
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: "1.99.1"
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+      - name: Install Workers build tools
+        run: |
+          cargo install wasm-bindgen-cli --version 0.2.130 --locked
+          cargo install worker-build --version 0.8.6 --locked
+      - name: Build Worker and Pages WASM
+        run: |
+          (cd crates/somov-runtime-cloudflare && worker-build --release)
+          bash scripts/build-pages.sh
+      - name: Pages unit and JS host tests
+        run: |
+          cargo test -p somov-runtime-cloudflare-pages
+          node --test crates/somov-runtime-cloudflare-pages/tests/host.test.mjs
+      - name: Local Pages runtime with external Durable Object and mocks
+        run: node scripts/pages-smoke.mjs
+      - name: Pages clippy
+        run: cargo clippy -p somov-runtime-cloudflare-pages --all-targets --all-features -- -D warnings
+
+  vercel:
+    name: Vercel adapter build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: "1.99.1"
+      - uses: Swatinem/rust-cache@v2
+      - name: Build adapter functions
+        run: cargo check -p somov-runtime-vercel
+      - name: Vercel unit tests
+        run: cargo test -p somov-runtime-vercel --lib
+
+  docker:
+    name: Docker image build + container smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      DOCKER_BUILDKIT: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate Compose configuration
+        run: docker compose config --quiet
+      - name: Build image
+        run: docker build --tag somov:ci .
+      - name: Container smoke (health/auth/non-root/persistence/SIGTERM)
+        run: bash scripts/docker-smoke.sh
+        env:
+          IMAGE: somov:ci
+          SKIP_BUILD: "1"

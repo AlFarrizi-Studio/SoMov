@@ -1,0 +1,15 @@
+{
+  "url": "https://cdn.example.com/signed-audio",
+  "format": "flac",
+  "quality": "Hi-Res Lossless · 24-bit / 96 kHz",
+  "codec": "flac",
+  "container": "flac",
+  "manifest": "none",
+  "encrypted": false,
+  "sampleRate": 96000,
+  "bitDepth": 24,
+  "bitrate": null,
+  "audioMode": null,
+  "expiresAt": "2023-11-14T22:13:20Z",
+  "error": null
+}

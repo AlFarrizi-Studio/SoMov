@@ -1,0 +1,91 @@
+﻿[workspace]
+resolver = "3"
+members = [
+    "crates/somov-core",
+    "crates/somov-http",
+    "crates/somov-http-reqwest",
+    "crates/somov-storage",
+    "crates/somov-storage-native",
+    "crates/somov-storage-postgres",
+    "crates/somov-application",
+    "crates/somov-auth",
+    "crates/somov-providers",
+    "crates/somov-matching",
+    "crates/somov-resolver",
+    "crates/somov-cache",
+    "crates/somov-cache-persistent",
+    "crates/somov-protocols",
+    "crates/somov-server",
+    "crates/somov-cli",
+    "crates/somov-media",
+    "crates/somov-cloudflare-protocol",
+    "crates/somov-runtime-cloudflare",
+    "crates/somov-runtime-cloudflare-pages",
+    "crates/somov-runtime-vercel",
+]
+default-members = [
+    "crates/somov-core",
+    "crates/somov-http",
+    "crates/somov-storage",
+    "crates/somov-application",
+    "crates/somov-auth",
+    "crates/somov-providers",
+    "crates/somov-matching",
+    "crates/somov-resolver",
+    "crates/somov-cache",
+    "crates/somov-cache-persistent",
+    "crates/somov-protocols",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+license = "MIT OR Apache-2.0"
+authors = ["SoMov contributors"]
+publish = false
+
+[workspace.dependencies]
+async-trait = "0.1.92"
+base64 = "0.22.1"
+chacha20poly1305 = { version = "0.10.1", default-features = false, features = ["alloc"] }
+futures-util = { version = "0.3.31", default-features = false, features = ["std"] }
+getrandom = "0.2.16"
+http = "1.6.0"
+md-5 = "0.11.0"
+reqwest = { version = "0.13.5", default-features = false, features = ["rustls"] }
+secrecy = "0.10.3"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+sha2 = "0.10.9"
+tempfile = "3.27.0"
+thiserror = "2.0.21"
+tokio = { version = "1.54.1", features = ["rt-multi-thread", "macros", "time", "sync", "fs", "io-util", "net", "signal"] }
+toml = "1.2.3"
+url = "2.5.9"
+wiremock = "0.6.5"
+zeroize = "1.9.2"
+vercel_runtime = "2.4.1"
+axum = "0.8.9"
+http-body-util = "0.1.5"
+tower = { version = "0.5.3", features = ["util"] }
+tracing = "0.1.44"
+tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
+chrono = { version = "0.4.45", default-features = false, features = ["std"] }
+ed25519-dalek = { version = "2.1.1", default-features = false, features = ["std", "zeroize"] }
+p256 = { version = "0.13.2", default-features = false, features = ["ecdsa", "std"] }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+module_name_repetitions = "allow"
+missing_errors_doc = "allow"
+missing_panics_doc = "allow"
+must_use_candidate = "allow"
+doc_markdown = "allow"
+
+

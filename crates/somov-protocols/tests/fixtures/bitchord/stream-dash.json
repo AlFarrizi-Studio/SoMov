@@ -1,0 +1,15 @@
+{
+  "url": "https://cdn.example.com/stream.mpd",
+  "format": "flac",
+  "quality": "Lossless · 16-bit / 44.1 kHz",
+  "codec": "flac",
+  "container": "flac",
+  "manifest": "dash",
+  "encrypted": false,
+  "sampleRate": 44100,
+  "bitDepth": 16,
+  "bitrate": null,
+  "audioMode": null,
+  "expiresAt": null,
+  "error": null
+}

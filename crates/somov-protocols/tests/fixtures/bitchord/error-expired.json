@@ -1,0 +1,9 @@
+{
+  "status": 502,
+  "headers": {},
+  "body": {
+    "error": "bad_gateway",
+    "code": "expired_stream",
+    "message": "the upstream stream URL has expired"
+  }
+}

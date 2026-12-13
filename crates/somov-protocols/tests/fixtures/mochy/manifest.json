@@ -1,0 +1,15 @@
+{
+  "id": "somov",
+  "name": "SoMov",
+  "version": "0.1.0",
+  "description": "Qobuz + Tidal source resolver",
+  "author": "SoMov",
+  "resources": ["search", "stream"],
+  "settings": [
+    {
+      "key": "quality",
+      "default": "lossless",
+      "options": ["lossless", "hires", "high", "low"]
+    }
+  ]
+}

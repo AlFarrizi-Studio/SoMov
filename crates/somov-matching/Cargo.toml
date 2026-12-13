@@ -1,0 +1,17 @@
+[package]
+name = "somov-matching"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+somov-core = { path = "../somov-core" }
+unicode-normalization = "0.1.26"
+
+[dev-dependencies]
+serde_json.workspace = true
+
+[lints]
+workspace = true

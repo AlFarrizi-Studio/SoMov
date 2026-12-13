@@ -1,0 +1,9 @@
+{
+  "status": 403,
+  "headers": {},
+  "body": {
+    "error": "forbidden",
+    "code": "unsupported_quality",
+    "message": "the requested quality is not available"
+  }
+}

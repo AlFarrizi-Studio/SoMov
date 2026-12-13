@@ -1,0 +1,12 @@
+{
+  "rewrites": [
+    { "source": "/health", "destination": "/api/health" },
+    { "source": "/ready", "destination": "/api/ready" },
+    { "source": "/api/v1/providers", "destination": "/api/providers" },
+    { "source": "/api/v1/search", "destination": "/api/search" },
+    {
+      "source": "/api/v1/tracks/:provider/:id",
+      "destination": "/api/track?provider=:provider&id=:id"
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+/target
+**/*.rs.bk
+.DS_Store
+.env
+.env.*
+!.env.example
+/data
+*.log
+.dev.vars
+.wrangler/
+crates/somov-runtime-cloudflare/build/
+
+.kilo/

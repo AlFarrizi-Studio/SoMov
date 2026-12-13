@@ -1,0 +1,10 @@
+{
+  "url": "https://cdn.example.com/signed-audio",
+  "format": "flac",
+  "codec": "flac",
+  "quality": "Hi-Res Lossless · 24-bit / 96 kHz",
+  "sampleRate": 96000,
+  "bitDepth": 24,
+  "encrypted": false,
+  "atmos": false
+}

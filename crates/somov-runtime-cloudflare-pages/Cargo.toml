@@ -1,0 +1,32 @@
+[package]
+name = "somov-runtime-cloudflare-pages"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+base64.workspace = true
+getrandom = { workspace = true, features = ["js"] }
+js-sys = "0.3"
+secrecy.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+somov-application = { path = "../somov-application" }
+somov-auth = { path = "../somov-auth" }
+somov-cloudflare-protocol = { path = "../somov-cloudflare-protocol" }
+somov-core = { path = "../somov-core" }
+somov-http = { path = "../somov-http" }
+somov-providers = { path = "../somov-providers" }
+somov-storage = { path = "../somov-storage" }
+url.workspace = true
+wasm-bindgen = "0.2"
+wasm-bindgen-futures = "0.4"
+zeroize.workspace = true
+
+[lints]
+workspace = true

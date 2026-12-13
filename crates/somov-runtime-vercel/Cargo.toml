@@ -1,0 +1,50 @@
+[package]
+name = "somov-runtime-vercel"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+name = "somov_runtime_vercel"
+path = "src/lib.rs"
+
+[dependencies]
+serde_json.workspace = true
+secrecy.workspace = true
+somov-application = { path = "../somov-application" }
+somov-auth = { path = "../somov-auth" }
+somov-core = { path = "../somov-core" }
+somov-http = { path = "../somov-http" }
+somov-providers = { path = "../somov-providers" }
+somov-server = { path = "../somov-server" }
+somov-storage = { path = "../somov-storage" }
+somov-storage-native = { path = "../somov-storage-native" }
+somov-storage-postgres = { path = "../somov-storage-postgres" }
+tokio.workspace = true
+url.workspace = true
+vercel_runtime.workspace = true
+
+[[bin]]
+name = "health"
+path = "api/health.rs"
+
+[[bin]]
+name = "ready"
+path = "api/ready.rs"
+
+[[bin]]
+name = "providers"
+path = "api/providers.rs"
+
+[[bin]]
+name = "search"
+path = "api/search.rs"
+
+[[bin]]
+name = "track"
+path = "api/track.rs"
+
+[lints]
+workspace = true

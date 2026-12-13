@@ -1,0 +1,24 @@
+{
+  "id": "app.somov",
+  "name": "SoMov",
+  "version": "0.1.0",
+  "resources": ["search", "stream", "settings"],
+  "settings": [
+    {
+      "key": "quality",
+      "type": "select",
+      "label": "Audio quality",
+      "default": "max",
+      "options": [
+        { "value": "max", "label": "Best Available" },
+        { "value": "hi_res_lossless", "label": "Hi-Res Lossless" },
+        { "value": "lossless", "label": "Lossless" },
+        { "value": "high", "label": "High" },
+        { "value": "low", "label": "Low" }
+      ]
+    }
+  ],
+  "allowDownloads": 1,
+  "checkValidLossless": 0,
+  "bitchordAuth": true
+}

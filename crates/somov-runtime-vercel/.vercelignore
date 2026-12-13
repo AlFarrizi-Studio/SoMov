@@ -1,0 +1,6 @@
+target/
+*.rar
+*.zip
+.env
+.env.*
+!.env.example

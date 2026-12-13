@@ -1,0 +1,13 @@
+{
+  "tracks": [
+    {
+      "id": "qobuz:12345678",
+      "title": "Midnight Signal",
+      "artist": "Example Artist",
+      "album": "Night Drive",
+      "duration": 242.0,
+      "isrc": "USABC2600001",
+      "streamURL": null
+    }
+  ]
+}

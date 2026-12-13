@@ -1,0 +1,9 @@
+{
+  "status": 400,
+  "headers": {},
+  "body": {
+    "error": "bad_request",
+    "code": "unknown_provider",
+    "message": "the provider prefix is not supported"
+  }
+}

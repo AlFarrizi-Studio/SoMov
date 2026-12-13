@@ -1,0 +1,9 @@
+{
+  "status": 403,
+  "headers": {},
+  "body": {
+    "error": "forbidden",
+    "code": "encrypted_stream",
+    "message": "encrypted or DRM-protected streams are not supported"
+  }
+}

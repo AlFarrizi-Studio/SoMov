@@ -1,0 +1,30 @@
+name = "somov"
+main = "build/worker/shim.mjs"
+compatibility_date = "2026-12-10"
+
+# Provider secrets must be configured with `wrangler secret put`.
+# Do not add secrets to this file or commit them.
+# TIDAL_CLIENT_ID
+# TIDAL_CLIENT_SECRET
+# QOBUZ_APP_ID
+# QOBUZ_APP_SECRET
+# QOBUZ_USER_AUTH_TOKEN
+# QOBUZ_USER_ID
+# SOMOV_API_KEY
+# SOMOV_TOKEN_ENCRYPTION_KEY
+# SOMOV_TOKEN_ENCRYPTION_PREVIOUS_KEYS
+# SOMOV_TOKEN_ENCRYPTION_KEY_ID is a var below.
+
+[[durable_objects.bindings]]
+name = "TOKEN_STORE"
+class_name = "TokenStoreObject"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["TokenStoreObject"]
+
+[vars]
+SOMOV_ALLOW_ANONYMOUS = "false"
+SOMOV_ALLOW_EXPERIMENTAL_QOBUZ = "false"
+SOMOV_ALLOW_EXPERIMENTAL_TIDAL = "false"
+SOMOV_TOKEN_ENCRYPTION_KEY_ID = "primary"

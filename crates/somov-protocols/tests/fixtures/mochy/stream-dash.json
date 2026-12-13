@@ -1,0 +1,10 @@
+{
+  "url": "https://cdn.example.com/stream.mpd",
+  "format": "dash",
+  "codec": "flac",
+  "quality": "Lossless · 16-bit / 44.1 kHz",
+  "sampleRate": 44100,
+  "bitDepth": 16,
+  "encrypted": false,
+  "atmos": false
+}

@@ -1,0 +1,9 @@
+{
+  "status": 403,
+  "headers": {},
+  "body": {
+    "error": "forbidden",
+    "code": "preview_only",
+    "message": "preview streams are not supported"
+  }
+}

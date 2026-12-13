@@ -1,0 +1,36 @@
+{
+  "tracks": [
+    {
+      "id": "qobuz:12345678",
+      "title": "Midnight Signal",
+      "artist": "Example Artist",
+      "album": "Night Drive",
+      "duration": 242.0,
+      "artworkURL": "https://cdn.example.com/cover.jpg",
+      "albumArtworkURL": "https://cdn.example.com/cover.jpg",
+      "format": null,
+      "audioQuality": null,
+      "audioMode": null,
+      "audioModes": [],
+      "atmos": false,
+      "streamURL": null,
+      "isrc": "USABC2600001"
+    },
+    {
+      "id": "tidal:987654",
+      "title": "Second Signal",
+      "artist": "Another Artist",
+      "album": null,
+      "duration": 180.5,
+      "artworkURL": null,
+      "albumArtworkURL": null,
+      "format": null,
+      "audioQuality": null,
+      "audioMode": null,
+      "audioModes": [],
+      "atmos": false,
+      "streamURL": null,
+      "isrc": null
+    }
+  ]
+}

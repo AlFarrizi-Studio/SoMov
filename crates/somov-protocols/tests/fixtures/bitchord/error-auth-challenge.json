@@ -1,0 +1,11 @@
+{
+  "status": 401,
+  "headers": {
+    "WWW-Authenticate": "BitChord realm=\"bitchord-addons\", error=\"invalid_token\", error_description=\"token validation failed\""
+  },
+  "body": {
+    "error": "unauthorized",
+    "code": "invalid_token",
+    "message": "token validation failed"
+  }
+}

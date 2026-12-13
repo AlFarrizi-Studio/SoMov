@@ -1,0 +1,11 @@
+{
+  "status": 429,
+  "headers": {
+    "Retry-After": "30"
+  },
+  "body": {
+    "error": "rate_limited",
+    "code": "rate_limited",
+    "message": "provider rate limit reached; retry after 30s"
+  }
+}

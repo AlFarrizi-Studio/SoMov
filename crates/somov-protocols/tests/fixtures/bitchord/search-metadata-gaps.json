@@ -1,0 +1,20 @@
+{
+  "tracks": [
+    {
+      "id": "tidal:987654",
+      "title": "Metadata Gap",
+      "artist": "",
+      "album": null,
+      "duration": null,
+      "artworkURL": null,
+      "albumArtworkURL": null,
+      "format": null,
+      "audioQuality": null,
+      "audioMode": null,
+      "audioModes": [],
+      "atmos": false,
+      "streamURL": null,
+      "isrc": null
+    }
+  ]
+}
