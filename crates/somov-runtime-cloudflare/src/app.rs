@@ -196,6 +196,7 @@ impl WorkerRuntime {
                 var(env, "QOBUZ_BASE_URL").unwrap_or_else(|| DEFAULT_QOBUZ_BASE_URL.to_owned());
             config.user_agent =
                 var(env, "QOBUZ_USER_AGENT").unwrap_or_else(|| DEFAULT_QOBUZ_USER_AGENT.to_owned());
+            config.allow_custom_base_url = bool_var(env, "SOMOV_ALLOW_CUSTOM_PROVIDER_HOSTS");
             let key = TokenKey::new(
                 ProviderId::Qobuz,
                 app_id.clone(),
@@ -265,6 +266,7 @@ impl WorkerRuntime {
                 var(env, "TIDAL_API_URL").unwrap_or_else(|| DEFAULT_TIDAL_API_URL.to_owned());
             config.user_agent =
                 var(env, "TIDAL_USER_AGENT").unwrap_or_else(|| DEFAULT_TIDAL_USER_AGENT.to_owned());
+            config.allow_custom_base_url = bool_var(env, "SOMOV_ALLOW_CUSTOM_PROVIDER_HOSTS");
             let key = TokenKey::new(
                 ProviderId::Tidal,
                 client_id.clone(),

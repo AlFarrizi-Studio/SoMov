@@ -58,6 +58,8 @@ pub struct QobuzAuthConfig {
     pub refresh_retry_guard_seconds: u64,
     /// HTTP timeout for auth requests.
     pub request_timeout: Duration,
+    /// Test/demo only: allow a custom HTTPS API host.
+    pub allow_custom_base_url: bool,
 }
 
 impl QobuzAuthConfig {
@@ -79,6 +81,7 @@ impl QobuzAuthConfig {
             refresh_skew_seconds: 120,
             refresh_retry_guard_seconds: 30,
             request_timeout: Duration::from_secs(15),
+            allow_custom_base_url: false,
         }
     }
 
@@ -131,7 +134,7 @@ fn configuration_error(detail: &str) -> ProviderError {
 }
 
 /// Restricts the API base URL to Qobuz's host or a loopback test server.
-fn validate_base_url(base_url: &str) -> Result<(), ProviderError> {
+fn validate_base_url(base_url: &str, allow_custom: bool) -> Result<(), ProviderError> {
     let url = Url::parse(base_url)
         .map_err(|_| configuration_error("Qobuz base URL is not a valid URL"))?;
     if !url.username().is_empty() || url.password().is_some() {
@@ -147,7 +150,7 @@ fn validate_base_url(base_url: &str) -> Result<(), ProviderError> {
         host.eq_ignore_ascii_case("www.qobuz.com") || host.eq_ignore_ascii_case("qobuz.com");
 
     match url.scheme() {
-        "https" if qobuz_host || loopback => Ok(()),
+        "https" if qobuz_host || loopback || allow_custom => Ok(()),
         "http" if loopback => Ok(()),
         _ => Err(configuration_error(
             "Qobuz base URL must use HTTPS on www.qobuz.com/qobuz.com, or loopback HTTP for tests",
@@ -370,7 +373,7 @@ impl QobuzAuthManager {
         if config.app_id.trim().is_empty() {
             return Err(configuration_error("Qobuz app id is empty"));
         }
-        validate_base_url(&config.base_url)?;
+        validate_base_url(&config.base_url, config.allow_custom_base_url)?;
         let now = clock.now().map_err(clock_error)?;
 
         let legacy_token = match legacy.as_deref() {
@@ -1367,15 +1370,16 @@ mod tests {
 
     #[test]
     fn base_url_policy_allows_qobuz_and_loopback_only() {
-        assert!(validate_base_url("https://www.qobuz.com/api.json/0.2").is_ok());
-        assert!(validate_base_url("https://qobuz.com/api.json/0.2").is_ok());
-        assert!(validate_base_url("http://127.0.0.1:8080").is_ok());
-        assert!(validate_base_url("http://localhost:8080").is_ok());
-        assert!(validate_base_url("http://[::1]:8080").is_ok());
-        assert!(validate_base_url("https://evil.example/api").is_err());
-        assert!(validate_base_url("http://www.qobuz.com/api.json/0.2").is_err());
-        assert!(validate_base_url("ftp://www.qobuz.com/api").is_err());
-        assert!(validate_base_url("https://user:pass@www.qobuz.com/api").is_err());
+        assert!(validate_base_url("https://www.qobuz.com/api.json/0.2", false).is_ok());
+        assert!(validate_base_url("https://qobuz.com/api.json/0.2", false).is_ok());
+        assert!(validate_base_url("http://127.0.0.1:8080", false).is_ok());
+        assert!(validate_base_url("http://localhost:8080", false).is_ok());
+        assert!(validate_base_url("http://[::1]:8080", false).is_ok());
+        assert!(validate_base_url("https://evil.example/api", false).is_err());
+        assert!(validate_base_url("http://www.qobuz.com/api.json/0.2", false).is_err());
+        assert!(validate_base_url("ftp://www.qobuz.com/api", false).is_err());
+        assert!(validate_base_url("https://user:pass@www.qobuz.com/api", false).is_err());
+        assert!(validate_base_url("https://mock.example/api", true).is_ok());
     }
 
     #[tokio::test]

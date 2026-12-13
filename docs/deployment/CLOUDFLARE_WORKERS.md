@@ -96,3 +96,10 @@ Non-secret vars in `wrangler.toml`: `SOMOV_TOKEN_ENCRYPTION_KEY_ID`,
 - D1 backend (Durable Object SQLite is used).
 
 The Worker does not link Reqwest, native filesystem, or Tokio net code.
+
+## Demo-only custom provider hosts
+
+`SOMOV_ALLOW_CUSTOM_PROVIDER_HOSTS=true` permits a non-Qobuz/Tidal HTTPS base URL
+(e.g. a mock provider Worker/Pages deployment) for local demos. It defaults to false
+and must never be enabled in production; the normal allowlist remains Qobuz/Tidal or
+loopback HTTP.

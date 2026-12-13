@@ -109,6 +109,8 @@ pub struct TidalAuthConfig {
     pub refresh_retry_guard_seconds: u64,
     /// HTTP timeout.
     pub request_timeout: Duration,
+    /// Test/demo only: allow a custom HTTPS auth/API host.
+    pub allow_custom_base_url: bool,
 }
 
 impl TidalAuthConfig {
@@ -125,6 +127,7 @@ impl TidalAuthConfig {
             refresh_skew_seconds: 120,
             refresh_retry_guard_seconds: 30,
             request_timeout: Duration::from_secs(15),
+            allow_custom_base_url: false,
         }
     }
 
@@ -235,7 +238,12 @@ fn auth_expired() -> ProviderError {
     }
 }
 
-fn validate_base_url(value: &str, allowed_host: &str, label: &str) -> Result<(), ProviderError> {
+fn validate_base_url(
+    value: &str,
+    allowed_host: &str,
+    label: &str,
+    allow_custom: bool,
+) -> Result<(), ProviderError> {
     let url = Url::parse(value)
         .map_err(|_| configuration_error(&format!("TIDAL {label} URL is invalid")))?;
     if !url.username().is_empty() || url.password().is_some() {
@@ -248,7 +256,7 @@ fn validate_base_url(value: &str, allowed_host: &str, label: &str) -> Result<(),
         || host == "127.0.0.1"
         || host.trim_matches(['[', ']']) == "::1";
     match url.scheme() {
-        "https" if host.eq_ignore_ascii_case(allowed_host) || loopback => Ok(()),
+        "https" if host.eq_ignore_ascii_case(allowed_host) || loopback || allow_custom => Ok(()),
         "http" if loopback => Ok(()),
         _ => Err(configuration_error(&format!(
             "TIDAL {label} URL must use HTTPS on {allowed_host}, or loopback HTTP for tests"
@@ -508,8 +516,18 @@ impl TidalAuthManager {
         if config.client_secret.expose_secret().trim().is_empty() {
             return Err(configuration_error("TIDAL client secret is empty"));
         }
-        validate_base_url(&config.auth_base_url, "auth.tidal.com", "auth")?;
-        validate_base_url(&config.api_base_url, "openapi.tidal.com", "API")?;
+        validate_base_url(
+            &config.auth_base_url,
+            "auth.tidal.com",
+            "auth",
+            config.allow_custom_base_url,
+        )?;
+        validate_base_url(
+            &config.api_base_url,
+            "openapi.tidal.com",
+            "API",
+            config.allow_custom_base_url,
+        )?;
         let now = clock.now().map_err(clock_error)?;
 
         let storage_key = TokenKey::new(
@@ -1677,14 +1695,35 @@ mod tests {
 
     #[test]
     fn base_url_policy_allows_tidal_or_loopback() {
-        assert!(validate_base_url("https://auth.tidal.com/v1", "auth.tidal.com", "auth").is_ok());
         assert!(
-            validate_base_url("https://openapi.tidal.com/v2", "openapi.tidal.com", "API").is_ok()
+            validate_base_url("https://auth.tidal.com/v1", "auth.tidal.com", "auth", false).is_ok()
         );
-        assert!(validate_base_url("http://127.0.0.1:8080", "openapi.tidal.com", "API").is_ok());
-        assert!(validate_base_url("https://evil.example", "openapi.tidal.com", "API").is_err());
         assert!(
-            validate_base_url("http://openapi.tidal.com/v2", "openapi.tidal.com", "API").is_err()
+            validate_base_url(
+                "https://openapi.tidal.com/v2",
+                "openapi.tidal.com",
+                "API",
+                false
+            )
+            .is_ok()
+        );
+        assert!(
+            validate_base_url("http://127.0.0.1:8080", "openapi.tidal.com", "API", false).is_ok()
+        );
+        assert!(
+            validate_base_url("https://evil.example", "openapi.tidal.com", "API", false).is_err()
+        );
+        assert!(
+            validate_base_url("https://mock.example", "openapi.tidal.com", "API", true).is_ok()
+        );
+        assert!(
+            validate_base_url(
+                "http://openapi.tidal.com/v2",
+                "openapi.tidal.com",
+                "API",
+                false
+            )
+            .is_err()
         );
     }
 
