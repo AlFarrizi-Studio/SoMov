@@ -513,6 +513,18 @@ mod tests {
         tokio::fs::write(&path, b"{\"user_auth_token\":\"legacy\"}")
             .await
             .expect("write");
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let mut permissions = tokio::fs::metadata(&path)
+                .await
+                .expect("metadata")
+                .permissions();
+            permissions.set_mode(0o600);
+            tokio::fs::set_permissions(&path, permissions)
+                .await
+                .expect("permissions");
+        }
         let bytes = read_legacy_plaintext_token(&path)
             .await
             .expect("read")
