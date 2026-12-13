@@ -9,8 +9,18 @@ use somov_auth::{
     DEFAULT_TIDAL_AUTH_URL, DEFAULT_TIDAL_USER_AGENT, QobuzAuthConfig, QobuzAuthManager,
     TidalAuthConfig, TidalAuthManager,
 };
-use somov_core::{ProviderError, ProviderId, SharedClock};
+use somov_core::{Clock, ProviderError, ProviderId, SharedClock};
 use somov_http::SharedHttpTransport;
+use somov_protocols::bitchord::{
+    Manifest, ProtocolError, SearchParams as BitChordSearchParams,
+    SearchResponse as BitChordSearchResponse, StreamParams as BitChordStreamParams,
+    map_stream_response as map_bit_chord_stream,
+};
+use somov_protocols::mochy::{
+    Manifest as MochyManifest, SearchParams as MochySearchParams,
+    SearchResponse as MochySearchResponse, StreamParams as MochyStreamParams,
+    map_stream_response as map_mochy_stream,
+};
 use somov_providers::{QobuzProvider, QobuzProviderConfig, TidalProvider, TidalProviderConfig};
 use somov_storage::{
     EncryptedTokenStore, EncryptionKeyProvider, NonceSource, SharedRefreshCoordinator,
@@ -111,6 +121,21 @@ pub async fn handle(request: Request, env: Env) -> Result<Response> {
                 Ok(value) => json_response(200, &value),
                 Err(error) => application_error_response(&error),
             }
+        }
+        (Method::Get, "/manifest.json") => json_response(
+            200,
+            &Manifest::somov(env!("CARGO_PKG_VERSION"), false, false, false),
+        ),
+        (Method::Get, "/mochy/manifest.json") => {
+            json_response(200, &MochyManifest::somov(env!("CARGO_PKG_VERSION")))
+        }
+        (Method::Get, "/search") => bit_chord_search(&url, &env).await,
+        (Method::Get, "/mochy/search") => mochy_search(&url, &env).await,
+        (Method::Get, path) if path.starts_with("/stream/") => {
+            addon_stream(&url, &path, true, &env).await
+        }
+        (Method::Get, path) if path.starts_with("/mochy/stream/") => {
+            addon_stream(&url, &path, false, &env).await
         }
         _ if known_path(&path) => Ok(method_not_allowed_response()),
         _ => Ok(error_response(404, "not_found", "route not found")),
@@ -346,6 +371,201 @@ impl WorkerRuntime {
     }
 }
 
+fn protocol_response(error: &ProtocolError) -> Response {
+    let status = error.status_code();
+    Response::from_json(&error.error_body())
+        .map(|response| response.with_status(status))
+        .unwrap_or_else(|_| error_response(500, "internal_error", "internal error"))
+}
+
+fn protocol_from_application(error: &ApplicationError) -> ProtocolError {
+    let code = error.code();
+    let message = error.message();
+    match error.status_code() {
+        400 => ProtocolError::bad_request(code, message),
+        403 => ProtocolError::forbidden(code, message),
+        404 => ProtocolError::not_found(code, message),
+        429 => ProtocolError::rate_limited(error.retry_after_seconds().unwrap_or(1)),
+        502 => ProtocolError::bad_gateway(code, message),
+        503 => ProtocolError::service_unavailable(code, message),
+        _ => ProtocolError::internal(code, message),
+    }
+}
+
+fn query_value(url: &url::Url, name: &str) -> Option<String> {
+    url.query_pairs()
+        .find(|(key, _)| key == name)
+        .map(|(_, value)| value.into_owned())
+}
+
+async fn bit_chord_search(url: &url::Url, env: &Env) -> Result<Response> {
+    let params = BitChordSearchParams {
+        q: query_value(url, "q").unwrap_or_default(),
+        quality: query_value(url, "quality"),
+        title: query_value(url, "title"),
+        artist: query_value(url, "artist"),
+        atmos: query_value(url, "atmos"),
+    };
+    let request = match params.validate() {
+        Ok(request) => request,
+        Err(error) => return Ok(protocol_response(&error)),
+    };
+    let runtime = match WorkerRuntime::build(env).await {
+        Ok(runtime) => runtime,
+        Err(error) => return Ok(protocol_response(&protocol_from_application(&error))),
+    };
+    if runtime.application.resolver_providers().is_empty() {
+        return Ok(protocol_response(&ProtocolError::service_unavailable(
+            "provider_unavailable",
+            "no provider is configured",
+        )));
+    }
+    let report = match runtime
+        .application
+        .resolver_search(&request.query, request.quality, 25, 0.95)
+        .await
+    {
+        Ok(report) => report,
+        Err(error) => return Ok(protocol_response(&ProtocolError::from(&error))),
+    };
+    json_response(200, &BitChordSearchResponse::from_report(&report))
+}
+
+async fn mochy_search(url: &url::Url, env: &Env) -> Result<Response> {
+    let params = MochySearchParams {
+        q: query_value(url, "q").unwrap_or_default(),
+        quality: query_value(url, "quality"),
+        title: query_value(url, "title"),
+        artist: query_value(url, "artist"),
+        atmos: query_value(url, "atmos"),
+    };
+    let request = match params.validate() {
+        Ok(request) => request,
+        Err(error) => return Ok(protocol_response(&error)),
+    };
+    let runtime = match WorkerRuntime::build(env).await {
+        Ok(runtime) => runtime,
+        Err(error) => return Ok(protocol_response(&protocol_from_application(&error))),
+    };
+    if runtime.application.resolver_providers().is_empty() {
+        return Ok(protocol_response(&ProtocolError::service_unavailable(
+            "provider_unavailable",
+            "no provider is configured",
+        )));
+    }
+    let report = match runtime
+        .application
+        .resolver_search(
+            &request.query,
+            request.quality,
+            somov_protocols::mochy::MAX_SEARCH_ROWS,
+            0.95,
+        )
+        .await
+    {
+        Ok(report) => report,
+        Err(error) => return Ok(protocol_response(&ProtocolError::from(&error))),
+    };
+    json_response(200, &MochySearchResponse::from_report(&report))
+}
+
+async fn addon_stream(url: &url::Url, path: &str, bit_chord: bool, env: &Env) -> Result<Response> {
+    let prefix = if bit_chord {
+        "/stream/"
+    } else {
+        "/mochy/stream/"
+    };
+    let Some(id) = path.strip_prefix(prefix) else {
+        return Ok(error_response(404, "not_found", "route not found"));
+    };
+    if id.is_empty() || id.contains('/') {
+        return Ok(protocol_response(&ProtocolError::bad_request(
+            "invalid_stream",
+            "provider and track id are required",
+        )));
+    }
+    let runtime = match WorkerRuntime::build(env).await {
+        Ok(runtime) => runtime,
+        Err(error) => return Ok(protocol_response(&protocol_from_application(&error))),
+    };
+    let Ok(now) = WorkerClock.now() else {
+        return Ok(protocol_response(&ProtocolError::service_unavailable(
+            "clock_unavailable",
+            "the runtime clock is unavailable",
+        )));
+    };
+    if bit_chord {
+        let request = match (BitChordStreamParams {
+            id: id.to_owned(),
+            quality: query_value(url, "quality"),
+            atmos: query_value(url, "atmos"),
+        })
+        .validate()
+        {
+            Ok(request) => request,
+            Err(error) => return Ok(protocol_response(&error)),
+        };
+        let target = match runtime
+            .application
+            .resolve_target_by_id(
+                request.target.provider().as_str(),
+                request.target.track_id(),
+                0.95,
+            )
+            .await
+        {
+            Ok(target) => target,
+            Err(error) => return Ok(protocol_response(&protocol_from_application(&error))),
+        };
+        let report = match runtime
+            .application
+            .resolver_resolve(&target, request.quality, true, now, 0.95)
+            .await
+        {
+            Ok(report) => report,
+            Err(error) => return Ok(protocol_response(&ProtocolError::from(&error))),
+        };
+        match map_bit_chord_stream(&report, &request, now) {
+            Ok(response) => json_response(200, &response),
+            Err(error) => Ok(protocol_response(&error)),
+        }
+    } else {
+        let request = match (MochyStreamParams {
+            id: id.to_owned(),
+            quality: query_value(url, "quality"),
+            atmos: query_value(url, "atmos"),
+        })
+        .validate()
+        {
+            Ok(request) => request,
+            Err(error) => return Ok(protocol_response(&error)),
+        };
+        let target = match runtime
+            .application
+            .resolve_target_by_id(
+                request.target.provider().as_str(),
+                request.target.track_id(),
+                0.95,
+            )
+            .await
+        {
+            Ok(target) => target,
+            Err(error) => return Ok(protocol_response(&protocol_from_application(&error))),
+        };
+        let report = match runtime
+            .application
+            .resolver_resolve(&target, request.quality, true, now, 0.95)
+            .await
+        {
+            Ok(report) => report,
+            Err(error) => return Ok(protocol_response(&ProtocolError::from(&error))),
+        };
+        match map_mochy_stream(&report, &request, now) {
+            Ok(response) => json_response(200, &response),
+            Err(error) => Ok(protocol_response(&error)),
+        }
+    }
+}
 fn parse_search_params(url: &url::Url) -> std::result::Result<SearchParams, ApplicationError> {
     let mut params = SearchParams {
         q: String::new(),

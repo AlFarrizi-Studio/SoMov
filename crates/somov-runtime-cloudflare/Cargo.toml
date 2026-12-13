@@ -1,4 +1,4 @@
-[package]
+﻿[package]
 name = "somov-runtime-cloudflare"
 version.workspace = true
 edition.workspace = true
@@ -24,6 +24,7 @@ somov-cloudflare-protocol = { path = "../somov-cloudflare-protocol" }
 somov-core = { path = "../somov-core" }
 somov-http = { path = "../somov-http" }
 somov-providers = { path = "../somov-providers" }
+somov-protocols = { path = "../somov-protocols" }
 somov-storage = { path = "../somov-storage" }
 url.workspace = true
 wasm-bindgen = "0.2"
@@ -32,3 +33,4 @@ zeroize.workspace = true
 
 [lints]
 workspace = true
+
