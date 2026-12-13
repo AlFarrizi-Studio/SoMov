@@ -90,8 +90,8 @@ providers do not import Reqwest or the filesystem directly.
 ## Project History
 
 Historical milestone reports, technical audits, acceptance matrices, and
-milestone-specific research are maintained in
-[`archive/M/`](archive/M/README.md).
+milestone-specific research are maintained locally under `archive/M/` and are
+intentionally not published in this repository.
 
 ## License
 
